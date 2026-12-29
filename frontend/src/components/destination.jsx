@@ -1,4 +1,4 @@
-import { useState, useCallback, useRef } from "react";
+import { useState, useEffect, useCallback, useRef } from "react";
 import { useNavigate } from "react-router-dom";
 import { api, getApiError } from "../lib/api";
 import "./destination.css";
@@ -65,7 +65,6 @@ export function Destination() {
   const [query, setQuery] = useState("");
   const [isSelected, setIsSelected] = useState(false);
   const [isSearching, setIsSearching] = useState(false);
-  const [hasSearched, setHasSearched] = useState(false);
   const [searchError, setSearchError] = useState("");
   const [step, setStep] = useState(1);
   const [departureDate, setDepartureDate] = useState("");
@@ -79,38 +78,32 @@ export function Destination() {
   const [saveError, setSaveError] = useState("");
   const navigate = useNavigate();
   const suggestionCache = useRef(new Map());
-  const searchRequestId = useRef(0);
 
-  const handleSearch = useCallback(async (event) => {
-    event.preventDefault();
+  const fetchLocationSuggestions = useCallback(async (signal) => {
     const searchText = query.trim();
-    if (searchText.length < 2) {
+    if (isSelected || searchText.length < 2) {
       setSuggestions([]);
       setIsSearching(false);
-      setSearchError("Enter at least 2 characters to search.");
       return;
     }
 
-    setIsSelected(false);
-    const requestId = ++searchRequestId.current;
     const cacheKey = searchText.toLowerCase();
     const cachedPlaces = suggestionCache.current.get(cacheKey);
     if (cachedPlaces) {
       setSuggestions(cachedPlaces);
       setSearchError("");
-      setHasSearched(true);
       setIsSearching(false);
       return;
     }
 
     setIsSearching(true);
-    setHasSearched(true);
     setSearchError("");
     try {
       const response = await api.get("/api/locations/search", {
         params: { q: searchText },
+        signal,
       });
-      if (requestId !== searchRequestId.current) return;
+      if (signal.aborted) return;
 
       const results = response.data.locations.map((display_name) => ({ display_name }));
       if (suggestionCache.current.size >= 20) {
@@ -120,21 +113,32 @@ export function Destination() {
       suggestionCache.current.set(cacheKey, results);
       setSuggestions(results);
     } catch (error) {
-      if (requestId === searchRequestId.current) {
-        console.error("Location search error:", error);
-        setSuggestions([]);
-        setSearchError("Destination search is unavailable right now. Try again.");
-      }
+      if (signal.aborted) return;
+      console.error("Location search error:", error);
+      setSuggestions([]);
+      setSearchError(getApiError(error));
     } finally {
-      if (requestId === searchRequestId.current) setIsSearching(false);
+      if (!signal.aborted) setIsSearching(false);
     }
-  }, [query]);
+  }, [query, isSelected]);
+
+  useEffect(() => {
+    const controller = new AbortController();
+    const debounce = setTimeout(
+      () => fetchLocationSuggestions(controller.signal),
+      350
+    );
+    return () => {
+      clearTimeout(debounce);
+      controller.abort();
+    };
+  }, [fetchLocationSuggestions]);
 
   const handleSelect = useCallback((place) => {
-    searchRequestId.current += 1;
     setQuery(place.display_name);
     setSuggestions([]);
-    setHasSearched(false);
+    setSearchError("");
+    setIsSearching(false);
     setIsSelected(true);
   }, []);
 
@@ -211,48 +215,35 @@ export function Destination() {
             <label className="field-label" htmlFor="destination-search">
               Destination
             </label>
-            <form className="destination-search-form" onSubmit={handleSearch}>
-              <div className="destination-search-box">
-                <svg
-                  className="destination-search-icon"
-                  viewBox="0 0 24 24"
-                  aria-hidden="true"
-                >
-                  <circle cx="10.8" cy="10.8" r="6.8" />
-                  <path d="m16 16 4.5 4.5" />
-                </svg>
-                <input
-                  id="destination-search"
-                  type="text"
-                  placeholder="Try Goa, India"
-                  className="destination-search-input"
-                  value={query}
-                  autoComplete="off"
-                  onChange={(event) => {
-                    searchRequestId.current += 1;
-                    setQuery(event.target.value);
-                    setSuggestions([]);
-                    setSearchError("");
-                    setHasSearched(false);
-                    setIsSearching(false);
-                    setIsSelected(false);
-                  }}
-                />
-                {isSearching && (
-                  <span className="search-spinner" aria-label="Searching" />
-                )}
-              </div>
-              <div className="destination-search-actions">
-                <span>Press Enter or search to see matches.</span>
-                <button
-                  className="setup-button primary"
-                  type="submit"
-                  disabled={query.trim().length < 2 || isSearching}
-                >
-                  Search places
-                </button>
-              </div>
-            </form>
+            <div className="destination-search-box">
+              <svg
+                className="destination-search-icon"
+                viewBox="0 0 24 24"
+                aria-hidden="true"
+              >
+                <circle cx="10.8" cy="10.8" r="6.8" />
+                <path d="m16 16 4.5 4.5" />
+              </svg>
+              <input
+                id="destination-search"
+                type="text"
+                placeholder="Try Goa, India"
+                className="destination-search-input"
+                value={query}
+                autoComplete="off"
+                onChange={(event) => {
+                  const nextQuery = event.target.value;
+                  setQuery(nextQuery);
+                  setSuggestions([]);
+                  setSearchError("");
+                  setIsSearching(nextQuery.trim().length >= 2);
+                  setIsSelected(false);
+                }}
+              />
+              {isSearching && (
+                <span className="search-spinner" aria-label="Searching" />
+              )}
+            </div>
 
             {suggestions.length > 0 && !isSelected && (
               <ul className="destination-results" role="listbox" aria-label="Destinations">
@@ -276,11 +267,11 @@ export function Destination() {
 
             {searchError && <p className="search-message error-message" role="alert">{searchError}</p>}
             {!searchError &&
-              hasSearched &&
               !isSearching &&
+              query.trim().length >= 2 &&
               suggestions.length === 0 &&
               !isSelected && (
-                <p className="search-message">No locations found. Try another spelling.</p>
+                <p className="search-message">No matches yet. Try another spelling.</p>
               )}
 
             {isSelected && (
@@ -305,7 +296,7 @@ export function Destination() {
 
             <p className="location-attribution">
               Search by{" "}
-              <a href="https://nominatim.openstreetmap.org/" target="_blank" rel="noreferrer">Nominatim</a>
+              <a href="https://photon.komoot.io/" target="_blank" rel="noreferrer">Photon</a>
               {" · "}
               <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">
                 OpenStreetMap contributors
