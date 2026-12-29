@@ -16,7 +16,7 @@ function formatLocation(parts) {
 }
 
 async function fetchPhotonLocations(query) {
-  const params = new URLSearchParams({ q: query, limit: "10" });
+  const params = new URLSearchParams({ q: query, limit: "50" });
   const response = await fetch(`${photonUrl}?${params}`, {
     headers: {
       Accept: "application/json",
@@ -34,7 +34,11 @@ async function fetchPhotonLocations(query) {
     const properties = feature?.properties;
     const displayName = formatLocation([
       properties?.name,
+      properties?.housenumber,
+      properties?.street,
       properties?.city,
+      properties?.district,
+      properties?.county,
       properties?.state,
       properties?.country,
     ]);
@@ -45,7 +49,7 @@ async function fetchPhotonLocations(query) {
 async function fetchOpenMeteoLocations(query) {
   const params = new URLSearchParams({
     name: query,
-    count: "10",
+    count: "50",
     language: "en",
     format: "json",
   });
