@@ -296,14 +296,8 @@ export function Destination() {
 
             <p className="location-attribution">
               Search by{" "}
-              <a href="https://photon.komoot.io/" target="_blank" rel="noreferrer">Photon</a>
-              {" and "}
               <a href="https://open-meteo.com/en/docs/geocoding-api" target="_blank" rel="noreferrer">
                 Open-Meteo
-              </a>
-              {" · "}
-              <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">
-                OpenStreetMap contributors
               </a>
               {" · "}
               <a href="https://www.geonames.org/" target="_blank" rel="noreferrer">
