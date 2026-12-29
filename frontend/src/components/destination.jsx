@@ -100,11 +100,10 @@ export function Destination() {
     setIsSearching(true);
     setSearchError("");
     try {
-      const params = new URLSearchParams({ q: searchText, limit: "5" });
-      const response = await axios.get(
-        `https://photon.komoot.io/api/?${params.toString()}`,
-        { signal }
-      );
+      const response = await api.get("/api/locations/search", {
+        params: { q: searchText },
+        signal,
+      });
       if (signal.aborted) return;
 
       const places = response.data.features.map(({ properties }) => {

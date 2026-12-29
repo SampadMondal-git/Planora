@@ -54,6 +54,8 @@ Open the Vite URL printed in the frontend terminal (normally
   cookie.
 - `POST /api/auth/logout` clears the session; `GET /api/auth/me` returns the
   current user.
+- Authenticated `GET /api/locations/search?q=...` proxies destination searches
+  to Photon.
 - Authenticated `GET`, `POST`, and `DELETE /api/trips` endpoints manage a user's
   trips; `PATCH /api/trips/:tripId/notes` saves day plans.
 - Trip records are always queried by the authenticated user ID.
