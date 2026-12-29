@@ -408,6 +408,7 @@ export function TripPlanner() {
           <button
             className="edit-note-btn"
             onClick={() => handleEditNote(note.id)}
+            aria-label={`Edit ${note.title || "day plan"}`}
           >
             ✎
           </button>

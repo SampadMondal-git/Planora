@@ -39,6 +39,14 @@ router.post(
       location: { name: locationName.trim() },
       departureDate,
       departureTime,
+      notes: [
+        {
+          id: Date.now(),
+          title: "Start planning",
+          customDate: departureDate,
+          subNotes: [],
+        },
+      ],
     });
     return res.status(201).json({ trip });
   })
