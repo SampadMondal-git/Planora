@@ -1,77 +1,70 @@
-# Planora 🧠✨  
-**Your Minimalist Task Planner for Daily Productivity**
+# Planora
 
-Planora is a sleek, easy-to-use web application designed to help you organize, track, and complete your daily tasks efficiently. Whether you want to manage personal chores or professional goals, Planora keeps you focused with a clean, distraction-free interface.
+Planora is a travel planner with a React/Vite frontend and an Express/MongoDB
+backend. Users can create an account, sign in, save trips, and keep trip-day
+notes associated with their account.
 
-Built using React, Vite, and Tailwind CSS, Planora is optimized for speed and responsiveness on both desktop and mobile devices.
+## Project layout
 
----
-
-## 🚀 Features
-
-- ✅ **Add, Edit, and Delete Tasks** — Quickly manage your to-do list  
-- ⚡ **Fast & Responsive** — Powered by React + Vite with mobile-friendly design
-- 💾 **Local Storage** — Your tasks are saved on your device without needing an account  
-
----
-
-## 🖥️ Live Demo
-
-Try it out here: [https://planora-2025.vercel.app/](https://planora-2025.vercel.app/)
-
----
-
-## 🛠️ Tech Stack
-
-| Technology     | Purpose                      |
-|----------------|------------------------------|
-| React          | Frontend UI Framework        |
-| Vite           | Fast build tool and dev server|
-| Tailwind CSS   | Utility-first CSS styling    |
-| React Icons    | Icons and visual elements    |
-
----
-
-
-## 📁 Project Structure
-
+```text
+frontend/  React, Vite, and the browser app
+backend/   Express API, MongoDB models, and authentication
 ```
-planora-app/
-├── public/ # Static assets and favicon
-├── src/
-│ ├── components/ # Reusable UI components (Welcome, Header, etc.)
-│ ├── pages/ # Main page (App.jsx)
-│ ├── styles/ # Tailwind and custom styles
-│ ├── App.jsx # Root component
-│ └── main.jsx # Entry point for React app
-├── index.html # Main HTML template
-├── package.json # Project dependencies and scripts
-├── vite.config.js # Vite config file
-└── README.md # Project documentation
+
+## Run locally
+
+Requirements: Node.js 20.19+ and a running local MongoDB server.
+
+Install dependencies from the repository root:
+
+```powershell
+npm install --prefix frontend
+npm install --prefix backend
 ```
----
 
-## 🧪 How to Run Locally
+Create the backend environment file:
 
-1. Clone the repo:
-
-```bash
-git clone https://github.com/SampadMondal-git/planora-app.git
-cd planora-app
-
-npm install
-
-npm run dev
+```powershell
+Copy-Item backend\.env.example backend\.env
 ```
-Open your browser at http://localhost:5173 to see the app.
 
-## 👨‍💻 Author  
-**Sampad Mondal**  
-Frontend Developer | Kolkata
+Edit `backend\.env` and replace `JWT_SECRET` with a random value of at least
+32 characters. The example uses `mongodb://localhost:27017/planora`; MongoDB
+must be running locally.
 
+Start the API in one terminal:
 
----
+```powershell
+npm --prefix backend run dev
+```
 
-You can **copy-paste** this as your `README.md` and it matches exactly what your current app does and what’s planned next.
+Start the frontend in another terminal:
 
-If you want, I can help you prepare screenshots or deploy instructions for Vercel too. Just say!
+```powershell
+npm --prefix frontend run dev
+```
+
+Open the Vite URL printed in the frontend terminal (normally
+`http://localhost:5173`). Vite proxies `/api` requests to the backend at port
+4000.
+
+## API overview
+
+- `POST /api/auth/signup` and `POST /api/auth/login` create an HTTP-only session
+  cookie.
+- `POST /api/auth/logout` clears the session; `GET /api/auth/me` returns the
+  current user.
+- Authenticated `GET`, `POST`, and `DELETE /api/trips` endpoints manage a user's
+  trips; `PATCH /api/trips/:tripId/notes` saves day plans.
+- Trip records are always queried by the authenticated user ID.
+
+Do not commit `.env` files. For deployment, use a hosted MongoDB connection
+string and host the API separately from the Vercel frontend; a
+`localhost` MongoDB URI is only reachable from the machine running MongoDB.
+
+For Vercel, set the project's root directory to `frontend`. Deploy the backend
+to a Node.js host and configure `MONGODB_URI`, `JWT_SECRET`, and
+`FRONTEND_ORIGIN` there. Set `VITE_API_URL` in the Vercel frontend environment
+to the backend's HTTPS origin, then redeploy. For cookie-based auth in
+production, use HTTPS and preferably frontend/backend hostnames under the same
+custom domain.

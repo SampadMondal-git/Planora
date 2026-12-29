@@ -1,14 +1,53 @@
-import { useState, useEffect, useCallback, memo } from "react";
-import { useNavigate } from "react-router-dom";
+import { useState, useEffect, useCallback } from "react";
+import { useNavigate, useParams } from "react-router-dom";
 import Calender from "../assets/calender.png";
 import { Notes } from "./notes";
+import { DeleteConfirmation } from "./delete-confirmation";
 import { DeleteIcon, CheckIcon, PendingIcon } from "./icons";
+import { api, getApiError } from "../lib/api";
 import "./tripplanner.css";
+
+const DAY_IN_MS = 24 * 60 * 60 * 1000;
+
+function addDays(dateString, days) {
+  const timestamp = Date.parse(`${dateString}T00:00:00Z`);
+  if (Number.isNaN(timestamp)) return dateString;
+
+  const date = new Date(timestamp);
+  date.setUTCDate(date.getUTCDate() + days);
+  return date.toISOString().slice(0, 10);
+}
+
+function getNoteDate(note, index, departureDate) {
+  return note.customDate || addDays(departureDate, index);
+}
+
+function getNextNoteDate(notes, departureDate) {
+  const latestDate = notes.reduce((latest, note, index) => {
+    const noteDate = getNoteDate(note, index, departureDate);
+    return noteDate > latest ? noteDate : latest;
+  }, departureDate);
+
+  return addDays(latestDate, 1);
+}
+
+function getTripDayNumber(departureDate, noteDate) {
+  const departureTimestamp = Date.parse(`${departureDate}T00:00:00Z`);
+  const noteTimestamp = Date.parse(`${noteDate}T00:00:00Z`);
+  if (Number.isNaN(departureTimestamp) || Number.isNaN(noteTimestamp)) return 1;
+
+  return Math.max(1, Math.floor((noteTimestamp - departureTimestamp) / DAY_IN_MS) + 1);
+}
 
 export function TripPlanner() {
   const navigate = useNavigate();
+  const { tripId } = useParams();
   const [tripDetails, setTripDetails] = useState(null);
   const [notes, setNotes] = useState([]);
+  const [loadedTripId, setLoadedTripId] = useState(null);
+  const [tripLoading, setTripLoading] = useState(true);
+  const [tripError, setTripError] = useState("");
+  const [saveError, setSaveError] = useState("");
   const [editingNoteId, setEditingNoteId] = useState(null);
   const [editingNoteTitle, setEditingNoteTitle] = useState("");
   const [editingNoteDate, setEditingNoteDate] = useState("");
@@ -20,46 +59,41 @@ export function TripPlanner() {
     seconds: 0,
   });
   const [showNotesPopup, setShowNotesPopup] = useState(false);
+  const [deleteConfirmation, setDeleteConfirmation] = useState(null);
 
   useEffect(() => {
-    try {
-      const storedTrip = localStorage.getItem("tripDetails");
-      const storedNotes = localStorage.getItem("tripNotes");
+    let active = true;
+    setTripLoading(true);
+    setTripError("");
 
-      if (storedTrip) {
-        const parsedTrip = JSON.parse(storedTrip);
-        setTripDetails(parsedTrip);
-      } else {
-        navigate("/enter-your-plans");
-        return;
-      }
-
-      if (storedNotes) {
-        const parsedNotes = JSON.parse(storedNotes);
-        if (
-          Array.isArray(parsedNotes) &&
-          parsedNotes.every(
-            (note) =>
-              note &&
-              typeof note === "object" &&
-              "id" in note &&
-              "title" in note &&
-              "subNotes" in note &&
-              Array.isArray(note.subNotes)
-          )
-        ) {
-          setNotes(parsedNotes);
-        } else {
-          console.warn("Invalid notes structure found in localStorage");
-          localStorage.removeItem("tripNotes");
-          setNotes([]);
+    api
+      .get(`/api/trips/${tripId}`)
+      .then(({ data }) => {
+        if (!active) return;
+        setTripDetails(data.trip);
+        setNotes(data.trip.notes);
+        setLoadedTripId(tripId);
+      })
+      .catch((error) => {
+        if (!active) return;
+        if (error.response?.status === 404) {
+          navigate("/dashboard", { replace: true });
+          return;
         }
-      }
-    } catch (error) {
-      console.error("Error loading data from localStorage:", error);
-      setNotes([]);
-    }
-  }, [navigate]);
+        if (error.response?.status === 401) {
+          navigate("/signin", { replace: true });
+          return;
+        }
+        setTripError(getApiError(error));
+      })
+      .finally(() => {
+        if (active) setTripLoading(false);
+      });
+
+    return () => {
+      active = false;
+    };
+  }, [tripId, navigate]);
 
   const calculateCountdown = useCallback(() => {
     if (!tripDetails) return;
@@ -91,51 +125,79 @@ export function TripPlanner() {
   }, [calculateCountdown]);
 
   useEffect(() => {
-    try {
-      if (notes && notes.length > 0) {
-        localStorage.setItem("tripNotes", JSON.stringify(notes));
-      } else {
-        localStorage.removeItem("tripNotes");
-      }
-    } catch (error) {
-      console.error("Error saving notes to localStorage:", error);
+    if (tripLoading || !tripDetails || loadedTripId !== tripId) {
+      return undefined;
     }
-  }, [notes]);
+    const controller = new AbortController();
+    const debounce = setTimeout(() => {
+      api
+        .patch(
+          `/api/trips/${tripId}/notes`,
+          { notes },
+          { signal: controller.signal }
+        )
+        .then(() => setSaveError(""))
+        .catch((error) => {
+          if (error.code !== "ERR_CANCELED") {
+            setSaveError(getApiError(error));
+          }
+        });
+    }, 400);
 
-  const handleDeleteTrip = useCallback(() => {
-    if (
-      window.confirm(
-        "Are you sure you want to delete this trip? This action cannot be undone."
-      )
-    ) {
-      try {
-        localStorage.removeItem("tripDetails");
-        localStorage.removeItem("tripNotes");
-        setTripDetails(null);
-        setNotes([]);
-        navigate("/");
-      } catch (error) {
-        console.error("Error deleting trip data:", error);
-      }
+    return () => {
+      clearTimeout(debounce);
+      controller.abort();
+    };
+  }, [notes, tripDetails, loadedTripId, tripId, tripLoading]);
+
+  const handleDeleteTrip = useCallback(async () => {
+    await api.delete(`/api/trips/${tripId}`);
+    navigate("/dashboard");
+  }, [tripId, navigate]);
+
+  const requestDelete = useCallback((confirmation) => {
+    setDeleteConfirmation(confirmation);
+  }, []);
+
+  const handleConfirmDelete = useCallback(async () => {
+    if (!deleteConfirmation) return;
+    try {
+      await deleteConfirmation.onConfirm();
+    } catch (error) {
+      setTripError(getApiError(error));
+    } finally {
+      setDeleteConfirmation(null);
     }
-  }, [navigate]);
+  }, [deleteConfirmation]);
+
+  const handleCancelDelete = useCallback(() => {
+    setDeleteConfirmation(null);
+  }, []);
 
   const handleAddNote = useCallback(() => {
     setShowNotesPopup(true);
   }, []);
 
   const handleNotesSubmit = useCallback((noteData) => {
-    const newNote = {
-      id: Date.now(),
-      title: noteData.title || "Untitled",
-      subNotes: noteData.subNotes.map((note) => ({
-        ...note,
-        completed: false,
-      })),
-    };
-    setNotes((prev) => [...prev, newNote]);
+    const title = noteData.title.trim();
+    const subNotes = noteData.subNotes.filter((note) => note.text.trim());
+    if (subNotes.length === 0) return;
+
+    setNotes((prev) => [
+      ...prev,
+      {
+        id: Date.now(),
+        title: title || "Untitled",
+        customDate: getNextNoteDate(prev, tripDetails.departureDate),
+        subNotes: subNotes.map((note) => ({
+          ...note,
+          text: note.text.trim(),
+          completed: false,
+        })),
+      },
+    ]);
     setShowNotesPopup(false);
-  }, []);
+  }, [tripDetails]);
 
   const handleToggleTaskStatus = useCallback((noteId, subNoteId) => {
     setNotes((prev) =>
@@ -184,15 +246,8 @@ export function TripPlanner() {
       setEditingNoteId(noteId);
       setEditingNoteTitle(note.title);
       setEditingSubNotes([...note.subNotes]);
-      // Use the note's custom date if it exists, otherwise use the original calculated date
-      if (note.customDate) {
-        setEditingNoteDate(note.customDate);
-      } else {
-        const index = notes.findIndex((n) => n.id === noteId);
-        const date = new Date(tripDetails.departureDate);
-        date.setDate(date.getDate() + index);
-        setEditingNoteDate(date.toISOString().split('T')[0]);
-      }
+      const index = notes.findIndex((n) => n.id === noteId);
+      setEditingNoteDate(getNoteDate(note, index, tripDetails.departureDate));
     }
   }, [notes, tripDetails]);
 
@@ -202,8 +257,6 @@ export function TripPlanner() {
       if (index === -1) return prev;
 
       const editingDate = new Date(editingNoteDate);
-      const tripStartDate = new Date(tripDetails.departureDate);
-      const daysDiff = Math.floor((editingDate - tripStartDate) / (1000 * 60 * 60 * 24));
 
       const editedNote = {
         ...prev[index],
@@ -216,8 +269,10 @@ export function TripPlanner() {
       };
 
       const newNotes = prev.filter(note => note.id !== noteId);
-      const targetIndex = newNotes.findIndex(note => {
-        const noteDate = new Date(note.customDate || tripDetails.departureDate);
+      const targetIndex = newNotes.findIndex((note, noteIndex) => {
+        const noteDate = new Date(
+          getNoteDate(note, noteIndex, tripDetails.departureDate)
+        );
         return noteDate > editingDate;
       });
 
@@ -310,11 +365,18 @@ export function TripPlanner() {
               />
               <button
                 className="delete-subnote-btn"
+                aria-label={`Remove ${subNote.text || "activity"} from this draft`}
                 onClick={() => {
-                  setEditingSubNotes((prev) =>
-                    prev.filter((n) => n.id !== subNote.id)
-                  );
+                  requestDelete({
+                    title: "Remove this activity?",
+                    message: "This activity will be removed from the day draft.",
+                    onConfirm: () =>
+                      setEditingSubNotes((prev) =>
+                        prev.filter((n) => n.id !== subNote.id)
+                      ),
+                  });
                 }}
+                type="button"
               >
                 <DeleteIcon />
               </button>
@@ -352,7 +414,9 @@ export function TripPlanner() {
         </div>        <p className="note-date">
           {(() => {
             if (!tripDetails?.departureDate) return "";
-            const date = new Date(note.customDate || tripDetails.departureDate);
+            const date = new Date(
+              getNoteDate(note, index, tripDetails.departureDate)
+            );
             return (
               formatDate(date) +
               ", " +
@@ -378,7 +442,14 @@ export function TripPlanner() {
               <p className="note-text">{subNote.text}</p>
               <button
                 className="delete-subnote-btn"
-                onClick={() => handleDeleteSubNote(note.id, subNote.id)}
+                aria-label={`Delete ${subNote.text || "activity"}`}
+                onClick={() =>
+                  requestDelete({
+                    title: "Delete this activity?",
+                    message: "This activity will be removed from your day plan.",
+                    onConfirm: () => handleDeleteSubNote(note.id, subNote.id),
+                  })
+                }
               >
                 <DeleteIcon />
               </button>
@@ -389,9 +460,17 @@ export function TripPlanner() {
     );
   };
 
+  if (tripLoading) {
+    return <p className="route-status">Loading your trip…</p>;
+  }
+  if (tripError || !tripDetails) {
+    return <p className="route-status" role="alert">{tripError || "Trip not found."}</p>;
+  }
+
   return (
     <>
       <div className="planner-container">
+        {saveError && <p className="destination-error" role="alert">{saveError}</p>}
         <div className="timer-container">
           <div className="trip-container">
             <div className="location-container">
@@ -426,7 +505,16 @@ export function TripPlanner() {
           </div>
         </div>
         <div className="planner-actions">
-          <button className="delete-trip-btn" onClick={handleDeleteTrip}>
+          <button
+            className="delete-trip-btn"
+            onClick={() =>
+              requestDelete({
+                title: "Delete this trip?",
+                message: "This will permanently remove the trip and all of its day plans.",
+                onConfirm: handleDeleteTrip,
+              })
+            }
+          >
             <DeleteIcon />
             Delete Trip
           </button>
@@ -440,17 +528,26 @@ export function TripPlanner() {
             {notes.map((note, index) => (
               <div className="note-card" key={note.id}>
                 <div className="note-card-header">                  <div className="note-day">
-                    <h3>Day {(() => {
-                      const noteDate = new Date(note.customDate || tripDetails.departureDate);
-                      const startDate = new Date(tripDetails.departureDate);
-                      const diffTime = noteDate - startDate;
-                      const diffDays = Math.ceil(diffTime / (1000 * 60 * 60 * 24));
-                      return diffDays + 1;
-                    })()}</h3>
+                    <h3>
+                      Day {getTripDayNumber(
+                        tripDetails.departureDate,
+                        getNoteDate(note, index, tripDetails.departureDate)
+                      )}
+                    </h3>
                   </div>
                   <button
                     className="delete-note-btn"
-                    onClick={() => handleDeleteNote(note.id)}
+                    aria-label={`Delete day ${getTripDayNumber(
+                      tripDetails.departureDate,
+                      getNoteDate(note, index, tripDetails.departureDate)
+                    )}`}
+                    onClick={() =>
+                      requestDelete({
+                        title: "Delete this day?",
+                        message: "This day plan and its activities will be permanently removed.",
+                        onConfirm: () => handleDeleteNote(note.id),
+                      })
+                    }
                   >
                     <DeleteIcon />
                   </button>
@@ -467,6 +564,14 @@ export function TripPlanner() {
         <Notes
           onClose={() => setShowNotesPopup(false)}
           onSubmit={handleNotesSubmit}
+        />
+      )}
+      {deleteConfirmation && (
+        <DeleteConfirmation
+          title={deleteConfirmation.title}
+          message={deleteConfirmation.message}
+          onCancel={handleCancelDelete}
+          onConfirm={handleConfirmDelete}
         />
       )}
     </>

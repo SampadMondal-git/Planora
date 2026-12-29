@@ -874,3 +874,241 @@
     font-size: 14px;
   }
 }
+
+.planner-container {
+  color: #18322b;
+}
+
+.timer-container,
+.note-card {
+  background: rgba(255, 255, 255, 0.88);
+  border: 1px solid rgba(24, 50, 43, 0.09);
+  box-shadow: 0 16px 44px rgba(43, 61, 52, 0.09);
+}
+
+.timer-container {
+  top: 18px;
+  color: #18322b;
+}
+
+.location-container .location,
+.departure-container .date,
+.days,
+.hours,
+.minutes,
+.seconds,
+.note-day h3,
+.note-card-title {
+  color: #18322b;
+}
+
+.arrow,
+.aqua {
+  color: #dc7556;
+}
+
+.note-card-title {
+  color: #18322b;
+}
+
+.note-date {
+  color: #7a847f;
+}
+
+.note-item {
+  background: #f7f8f4;
+  border-color: #e5e8e2;
+  color: #18322b;
+}
+
+.timer-container .city,
+.timer-container .departure {
+  color: #66736c;
+}
+
+.aqua,
+.arrow {
+  color: #b65f43;
+}
+
+.note-day h3,
+.note-number {
+  color: #b65f43;
+}
+
+.note-date {
+  color: #66736c;
+}
+
+.note-item .note-text {
+  color: #33463e;
+}
+
+.note-item.completed {
+  background: #edf4ed;
+  border-color: #d3e2d3;
+}
+
+.note-item.completed .note-text {
+  color: #66736c;
+  opacity: 1;
+}
+
+.task-status-btn.pending {
+  background: #fff5e9;
+  border-color: #e9c9a8;
+  color: #a45a2e;
+}
+
+.task-status-btn.completed {
+  background: #e7f1e7;
+  border-color: #b8d0b9;
+  color: #3d7555;
+}
+
+.edit-note-btn {
+  background: #fbf3ef;
+  border-color: #ead6ce;
+  color: #a6533d;
+}
+
+.edit-title-input,
+.edit-subnote-input,
+.edit-date-input {
+  border-color: #dce1dc;
+  background: #fbfbf8;
+  color: #18322b;
+  box-shadow: none;
+}
+
+.edit-title-input::placeholder,
+.edit-subnote-input::placeholder {
+  color: #89938e;
+}
+
+.edit-title-input:focus,
+.edit-subnote-input:focus,
+.edit-date-input:focus {
+  border-color: #6e9a76;
+  background: #fff;
+  box-shadow: 0 0 0 3px rgba(110, 154, 118, 0.13);
+}
+
+.edit-date-input::-webkit-datetime-edit,
+.edit-date-input::-webkit-datetime-edit-fields-wrapper,
+.edit-date-input::-webkit-datetime-edit-month-field,
+.edit-date-input::-webkit-datetime-edit-day-field,
+.edit-date-input::-webkit-datetime-edit-year-field {
+  color: #18322b;
+}
+
+.edit-date-input::-webkit-datetime-edit-text {
+  color: #66736c;
+}
+
+.save-btn {
+  background: #e8f2e8;
+  border-color: #c5dcc5;
+  color: #376b43;
+}
+
+.save-btn:hover {
+  background: #dcebdc;
+  border-color: #a9cbaa;
+}
+
+.cancel-btn {
+  background: #fbefec;
+  border-color: #edcfca;
+  color: #a34a3c;
+}
+
+.cancel-btn:hover {
+  background: #f7e3de;
+  border-color: #e4bcb4;
+}
+
+.add-subnote-btn {
+  background: #f3f6f1;
+  border-color: #d5e0d3;
+  color: #416c4a;
+}
+
+.add-subnote-btn:hover {
+  background: #e8f0e5;
+  border-color: #bfd1bb;
+}
+
+.trip-planner::-webkit-scrollbar-thumb {
+  background: #c3d0c3;
+}
+
+.trip-planner::-webkit-scrollbar-thumb:hover {
+  background: #9eb49f;
+}
+
+.delete-trip-btn {
+  border-color: #edcfca;
+  background: #fbefec;
+  color: #a34a3c;
+  box-shadow: none;
+}
+
+.delete-trip-btn:hover {
+  border-color: #e4bcb4;
+  background: #f7e3de;
+}
+
+.delete-note-btn,
+.delete-subnote-btn {
+  border-color: #edcfca;
+  background: #fbefec;
+  color: #a34a3c;
+  box-shadow: none;
+}
+
+.delete-note-btn:hover,
+.delete-subnote-btn:hover {
+  border-color: #e4bcb4;
+  background: #f7e3de;
+  color: #87392e;
+}
+
+.planner-actions .delete-trip-btn {
+  border: 1px solid #a34a3c;
+  background: #a34a3c;
+  color: #fff;
+  box-shadow: 0 8px 18px rgba(163, 74, 60, 0.18);
+}
+
+.planner-actions .delete-trip-btn:hover {
+  border-color: #87392e;
+  background: #87392e;
+  box-shadow: 0 10px 22px rgba(135, 57, 46, 0.22);
+}
+
+.planner-actions .add-day-btn {
+  background: #18322b;
+  color: #fff;
+  box-shadow: 0 8px 18px rgba(24, 50, 43, 0.16);
+}
+
+.planner-actions .add-day-btn img {
+  filter: brightness(0) invert(1);
+}
+
+.planner-actions .add-day-btn:hover {
+  background: #285447;
+  box-shadow: 0 10px 22px rgba(24, 50, 43, 0.22);
+}
+
+.planner-actions .delete-trip-btn:focus-visible,
+.planner-actions .add-day-btn:focus-visible {
+  outline: 3px solid rgba(102, 141, 121, 0.4);
+  outline-offset: 3px;
+}
+
+.planner-actions .delete-trip-btn:active,
+.planner-actions .add-day-btn:active {
+  transform: translateY(0) scale(0.98);
+}

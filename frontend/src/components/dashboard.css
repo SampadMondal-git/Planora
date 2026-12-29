@@ -1,0 +1,169 @@
+.dashboard-page {
+  width: min(1120px, 100%);
+  margin: 0 auto;
+  padding: clamp(32px, 6vw, 72px) 24px;
+}
+
+.dashboard-heading {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 24px;
+  margin-bottom: 56px;
+}
+
+.dashboard-eyebrow,
+.trip-card-label {
+  color: #b86145;
+  font-size: 0.75rem;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+}
+
+.dashboard-heading h1 {
+  margin: 10px 0;
+  color: #18322b;
+  font-family: Georgia, "Times New Roman", serif;
+  font-size: clamp(2.4rem, 5vw, 4rem);
+}
+
+.dashboard-heading > div > p:last-child {
+  color: #66736c;
+}
+
+.dashboard-create,
+.trip-card-open {
+  border: 0;
+  border-radius: 999px;
+  background: #18322b;
+  color: white;
+  cursor: pointer;
+  font-weight: 700;
+  padding: 13px 22px;
+  white-space: nowrap;
+}
+
+.dashboard-create:hover,
+.trip-card-open:hover {
+  background: #285447;
+}
+
+.dashboard-section-heading {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  margin-bottom: 20px;
+}
+
+.dashboard-section-heading h2 {
+  color: #18322b;
+  font-family: Georgia, "Times New Roman", serif;
+  font-size: 2rem;
+}
+
+.dashboard-section-heading span,
+.trip-card-date {
+  color: #66736c;
+  font-size: 0.9rem;
+}
+
+.trip-card-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(270px, 1fr));
+  gap: 18px;
+}
+
+.trip-card,
+.dashboard-empty {
+  border: 1px solid rgba(24, 50, 43, 0.09);
+  border-radius: 20px;
+  background: rgba(255, 255, 255, 0.82);
+  box-shadow: 0 12px 35px rgba(43, 61, 52, 0.07);
+  padding: 24px;
+}
+
+.trip-card h3,
+.dashboard-empty h3 {
+  margin: 12px 0 4px;
+  color: #18322b;
+  font-family: Georgia, "Times New Roman", serif;
+  font-size: 1.65rem;
+}
+
+.trip-card-destination {
+  color: #66736c;
+  line-height: 1.5;
+  min-height: 2.8em;
+}
+
+.trip-card-date {
+  margin: 18px 0;
+}
+
+.trip-progress-copy {
+  display: flex;
+  justify-content: space-between;
+  color: #66736c;
+  font-size: 0.82rem;
+  margin-bottom: 8px;
+}
+
+.trip-progress-track {
+  height: 8px;
+  overflow: hidden;
+  border-radius: 999px;
+  background: #e8ebe6;
+}
+
+.trip-progress-track span {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: #d97757;
+  transition: width 0.2s ease;
+}
+
+.trip-card-actions {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: 20px;
+}
+
+.trip-card-delete {
+  border: 0;
+  background: transparent;
+  color: #a64b37;
+  cursor: pointer;
+  padding: 10px;
+}
+
+.dashboard-empty {
+  padding: 44px 24px;
+  text-align: center;
+}
+
+.dashboard-empty p {
+  margin: 8px 0 22px;
+  color: #66736c;
+}
+
+.dashboard-error {
+  margin: -32px 0 28px;
+  color: #a12622;
+}
+
+.route-status {
+  margin: auto;
+  padding: 48px;
+  color: #66736c;
+}
+
+@media (max-width: 640px) {
+  .dashboard-heading {
+    align-items: flex-start;
+    flex-direction: column;
+    margin-bottom: 40px;
+  }
+}

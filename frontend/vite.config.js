@@ -4,11 +4,13 @@ import tailwindcss from '@tailwindcss/vite'
 
 export default defineConfig({
   plugins: [
-    tailwindcss(), 
-    react()
+    tailwindcss(),
+    react(),
   ],
   server: {
-    host: true,
     port: 5173,
-  }
-})
+    proxy: {
+      "/api": "http://localhost:4000",
+    },
+  },
+});

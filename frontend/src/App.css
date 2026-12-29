@@ -1,0 +1,26 @@
+@import "tailwindcss";
+
+* {
+  margin: 0;
+  padding: 0;
+  box-sizing: border-box;
+}
+
+body {
+  font-family: "DM Sans", "Segoe UI", sans-serif;
+  background: #f7f5ef;
+  color: #18322b;
+  min-height: 100vh;
+  overflow-x: hidden;
+}
+
+button,
+input {
+  font: inherit;
+}
+
+.main-content {
+  display: flex;
+  justify-content: center;
+  min-height: calc(100vh - 88px);
+}

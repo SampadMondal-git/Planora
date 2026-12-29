@@ -1,0 +1,116 @@
+.delete-confirm-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 11000;
+  display: grid;
+  place-items: center;
+  padding: 20px;
+  background: rgba(18, 35, 29, 0.58);
+  backdrop-filter: blur(6px);
+  animation: deleteFadeIn 0.18s ease-out;
+}
+
+.delete-confirm-dialog {
+  width: min(420px, 100%);
+  padding: 28px;
+  border: 1px solid rgba(24, 50, 43, 0.08);
+  border-radius: 22px;
+  background: #fff;
+  color: #18322b;
+  box-shadow: 0 24px 70px rgba(13, 30, 23, 0.25);
+  text-align: center;
+  animation: deleteDialogIn 0.2s ease-out;
+}
+
+.delete-confirm-icon {
+  width: 48px;
+  height: 48px;
+  display: grid;
+  place-items: center;
+  margin: 0 auto 15px;
+  border-radius: 15px;
+  background: #fbefec;
+  color: #a34a3c;
+}
+
+.delete-confirm-icon svg {
+  width: 21px;
+  height: 21px;
+}
+
+.delete-confirm-dialog h2 {
+  color: #18322b;
+  font-family: Georgia, "Times New Roman", serif;
+  font-size: 25px;
+  letter-spacing: -0.5px;
+}
+
+.delete-confirm-dialog p {
+  margin: 10px auto 23px;
+  max-width: 330px;
+  color: #66736c;
+  font-size: 13px;
+  line-height: 1.55;
+}
+
+.delete-confirm-actions {
+  display: flex;
+  justify-content: center;
+  gap: 10px;
+}
+
+.delete-confirm-actions button {
+  min-width: 120px;
+  min-height: 44px;
+  padding: 0 18px;
+  border: 1px solid transparent;
+  border-radius: 999px;
+  font-size: 13px;
+  font-weight: 800;
+  cursor: pointer;
+  transition: background 0.2s ease, transform 0.2s ease;
+}
+
+.delete-confirm-cancel {
+  border-color: #dfe5dd !important;
+  background: #fff;
+  color: #58665f;
+}
+
+.delete-confirm-cancel:hover { background: #f5f7f3; }
+
+.delete-confirm-submit {
+  background: #a34a3c;
+  color: #fff;
+}
+
+.delete-confirm-submit:hover {
+  background: #87392e;
+  transform: translateY(-1px);
+}
+
+.delete-confirm-actions button:disabled {
+  cursor: wait;
+  opacity: 0.7;
+  transform: none;
+}
+
+@keyframes deleteFadeIn {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@keyframes deleteDialogIn {
+  from { opacity: 0; transform: translateY(8px) scale(0.98); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+@media (max-width: 480px) {
+  .delete-confirm-dialog { padding: 24px 20px; }
+  .delete-confirm-actions button { min-width: 0; flex: 1; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .delete-confirm-overlay,
+  .delete-confirm-dialog { animation-duration: 0.01ms; }
+}
