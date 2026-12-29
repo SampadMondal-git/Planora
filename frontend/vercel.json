@@ -1,4 +1,5 @@
 {
+  "installCommand": "npm ci --include=dev",
   "headers": [
     {
       "source": "/sitemap.xml",

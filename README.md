@@ -62,8 +62,9 @@ Do not commit `.env` files. For deployment, use a hosted MongoDB connection
 string and host the API separately from the Vercel frontend; a
 `localhost` MongoDB URI is only reachable from the machine running MongoDB.
 
-For Vercel, set the project's root directory to `frontend`. Deploy the backend
-to a Node.js host and configure `MONGODB_URI`, `JWT_SECRET`, and
+For Vercel, set the project's root directory to `frontend`; its Vercel
+configuration installs development dependencies required by the Vite build.
+Deploy the backend to a Node.js host and configure `MONGODB_URI`, `JWT_SECRET`, and
 `FRONTEND_ORIGIN` there. Set `VITE_API_URL` in the Vercel frontend environment
 to the backend's HTTPS origin, then redeploy. For cookie-based auth in
 production, use HTTPS and preferably frontend/backend hostnames under the same
