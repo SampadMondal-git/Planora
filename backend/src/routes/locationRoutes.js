@@ -4,8 +4,74 @@ import { requireAuth } from "../middleware/requireAuth.js";
 
 const router = Router();
 const photonUrl = "https://photon.komoot.io/api/";
+const openMeteoUrl = "https://geocoding-api.open-meteo.com/v1/search";
 const searchCache = new Map();
 const cacheDuration = 10 * 60 * 1000;
+
+function formatLocation(parts) {
+  return parts
+    .filter((part) => typeof part === "string" && part.trim())
+    .filter((part, index, values) => values.indexOf(part) === index)
+    .join(", ");
+}
+
+async function fetchPhotonLocations(query) {
+  const params = new URLSearchParams({ q: query, limit: "10" });
+  const response = await fetch(`${photonUrl}?${params}`, {
+    headers: {
+      Accept: "application/json",
+      "User-Agent": "Planora/1.0 (https://planora-bice-delta.vercel.app)",
+    },
+    signal: AbortSignal.timeout(8000),
+  });
+  if (!response.ok) throw new Error(`Photon returned HTTP ${response.status}.`);
+
+  const data = await response.json();
+  if (!Array.isArray(data?.features)) {
+    throw new Error("Photon response did not include a features array.");
+  }
+  return data.features.flatMap((feature) => {
+    const properties = feature?.properties;
+    const displayName = formatLocation([
+      properties?.name,
+      properties?.city,
+      properties?.state,
+      properties?.country,
+    ]);
+    return displayName ? [displayName] : [];
+  });
+}
+
+async function fetchOpenMeteoLocations(query) {
+  const params = new URLSearchParams({
+    name: query,
+    count: "10",
+    language: "en",
+    format: "json",
+  });
+  const response = await fetch(`${openMeteoUrl}?${params}`, {
+    headers: { Accept: "application/json" },
+    signal: AbortSignal.timeout(8000),
+  });
+  if (!response.ok) {
+    throw new Error(`Open-Meteo returned HTTP ${response.status}.`);
+  }
+
+  const data = await response.json();
+  if (data?.error) {
+    throw new Error(`Open-Meteo returned an API error: ${data.reason}`);
+  }
+  return Array.isArray(data?.results)
+    ? data.results.flatMap((result) => {
+        const displayName = formatLocation([
+          result?.name,
+          result?.admin1,
+          result?.country,
+        ]);
+        return displayName ? [displayName] : [];
+      })
+    : [];
+}
 
 router.get(
   "/search",
@@ -23,52 +89,29 @@ router.get(
     }
     if (cachedSearch) searchCache.delete(cacheKey);
 
-    const params = new URLSearchParams({ q: query, limit: "10" });
-    let response;
+    let locations = null;
+    let photonError = null;
     try {
-      response = await fetch(`${photonUrl}?${params}`, {
-        headers: {
-          Accept: "application/json",
-          "User-Agent": "Planora/1.0 (https://planora-bice-delta.vercel.app)",
-        },
-        signal: AbortSignal.timeout(8000),
-      });
+      locations = await fetchPhotonLocations(query);
     } catch (error) {
-      console.error("Photon location search failed:", error);
-      return res.status(502).json({ error: "Destination search is unavailable right now. Try again." });
+      photonError = error;
+      console.warn("Photon location search failed; trying Open-Meteo:", error);
     }
 
-    if (!response.ok) {
-      console.error(`Photon returned HTTP ${response.status}.`);
-      return res.status(502).json({ error: "Destination search is unavailable right now. Try again." });
+    if (!locations?.length) {
+      try {
+        const fallbackLocations = await fetchOpenMeteoLocations(query);
+        if (locations === null || fallbackLocations.length > 0) {
+          locations = fallbackLocations;
+        }
+      } catch (error) {
+        console.error("Open-Meteo location fallback failed:", error);
+        if (photonError) {
+          return res.status(502).json({ error: "Destination search is unavailable right now. Try again." });
+        }
+      }
     }
 
-    let data;
-    try {
-      data = await response.json();
-    } catch (error) {
-      console.error("Photon returned invalid JSON:", error);
-      return res.status(502).json({ error: "Destination search is unavailable right now. Try again." });
-    }
-
-    if (!Array.isArray(data?.features)) {
-      console.error("Photon response did not include a features array.");
-      return res.status(502).json({ error: "Destination search is unavailable right now. Try again." });
-    }
-
-    const locations = data.features.flatMap((feature) => {
-      const properties = feature?.properties;
-      const parts = [
-        properties?.name,
-        properties?.city,
-        properties?.state,
-        properties?.country,
-      ].filter(Boolean);
-      const displayName = parts
-        .filter((part, index) => parts.indexOf(part) === index)
-        .join(", ");
-      return displayName ? [displayName] : [];
-    });
     if (searchCache.size >= 100) {
       searchCache.delete(searchCache.keys().next().value);
     }
