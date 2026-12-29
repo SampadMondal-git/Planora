@@ -3,7 +3,7 @@ import { asyncHandler } from "../middleware/asyncHandler.js";
 import { requireAuth } from "../middleware/requireAuth.js";
 
 const router = Router();
-const photonUrl = "https://photon.komoot.io/api/";
+const geocodingUrl = "https://geocoding-api.open-meteo.com/v1/search";
 
 router.get(
   "/search",
@@ -14,10 +14,15 @@ router.get(
       return res.status(400).json({ error: "Enter a destination with 2 to 100 characters." });
     }
 
-    const params = new URLSearchParams({ q: query, limit: "5" });
+    const params = new URLSearchParams({
+      name: query,
+      count: "5",
+      language: "en",
+      format: "json",
+    });
     let response;
     try {
-      response = await fetch(`${photonUrl}?${params}`, {
+      response = await fetch(`${geocodingUrl}?${params}`, {
         headers: {
           Accept: "application/json",
           "User-Agent": "Planora/1.0",
@@ -25,12 +30,12 @@ router.get(
         signal: AbortSignal.timeout(8000),
       });
     } catch (error) {
-      console.error("Photon request failed:", error);
+      console.error("Open-Meteo geocoding request failed:", error);
       return res.status(502).json({ error: "Destination search is unavailable right now. Try again." });
     }
 
     if (!response.ok) {
-      console.error(`Photon returned HTTP ${response.status}.`);
+      console.error(`Open-Meteo geocoding returned HTTP ${response.status}.`);
       return res.status(502).json({ error: "Destination search is unavailable right now. Try again." });
     }
 
@@ -38,16 +43,21 @@ router.get(
     try {
       data = await response.json();
     } catch (error) {
-      console.error("Photon returned invalid JSON:", error);
+      console.error("Open-Meteo geocoding returned invalid JSON:", error);
       return res.status(502).json({ error: "Destination search is unavailable right now. Try again." });
     }
 
-    if (!Array.isArray(data?.features)) {
-      console.error("Photon response did not include a features array.");
+    if (data?.error) {
+      console.error("Open-Meteo geocoding returned an API error:", data.reason);
       return res.status(502).json({ error: "Destination search is unavailable right now. Try again." });
     }
 
-    return res.json({ features: data.features });
+    const features = Array.isArray(data?.results)
+      ? data.results.map(({ name, admin1, country }) => ({
+          properties: { name, state: admin1, country },
+        }))
+      : [];
+    return res.json({ features });
   })
 );
 

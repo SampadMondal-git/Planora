@@ -128,7 +128,7 @@ export function Destination() {
       setSuggestions(results);
     } catch (error) {
       if (axios.isCancel(error)) return;
-      console.error("Photon error:", error);
+      console.error("Location search error:", error);
       setSuggestions([]);
       setSearchError("Destination search is unavailable right now. Try again.");
     } finally {
@@ -239,7 +239,7 @@ export function Destination() {
               <input
                 id="destination-search"
                 type="text"
-                placeholder="Try “Kyoto, Japan”"
+                placeholder="Try Goa, India"
                 className="destination-search-input"
                 value={query}
                 autoComplete="off"
@@ -308,10 +308,10 @@ export function Destination() {
 
             <p className="location-attribution">
               Search by{" "}
-              <a href="https://photon.komoot.io/" target="_blank" rel="noreferrer">Photon</a>
+              <a href="https://open-meteo.com/" target="_blank" rel="noreferrer">Open-Meteo</a>
               {" · "}
-              <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">
-                © OpenStreetMap contributors
+              <a href="https://www.geonames.org/" target="_blank" rel="noreferrer">
+                GeoNames
               </a>
             </p>
 
