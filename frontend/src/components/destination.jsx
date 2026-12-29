@@ -1,6 +1,5 @@
-import { useState, useEffect, useCallback, useRef } from "react";
+import { useState, useCallback, useRef } from "react";
 import { useNavigate } from "react-router-dom";
-import axios from "axios";
 import { api, getApiError } from "../lib/api";
 import "./destination.css";
 
@@ -66,6 +65,7 @@ export function Destination() {
   const [query, setQuery] = useState("");
   const [isSelected, setIsSelected] = useState(false);
   const [isSearching, setIsSearching] = useState(false);
+  const [hasSearched, setHasSearched] = useState(false);
   const [searchError, setSearchError] = useState("");
   const [step, setStep] = useState(1);
   const [departureDate, setDepartureDate] = useState("");
@@ -79,47 +79,40 @@ export function Destination() {
   const [saveError, setSaveError] = useState("");
   const navigate = useNavigate();
   const suggestionCache = useRef(new Map());
+  const searchRequestId = useRef(0);
 
-  const fetchLocationSuggestions = useCallback(async (signal) => {
+  const handleSearch = useCallback(async (event) => {
+    event.preventDefault();
     const searchText = query.trim();
-    if (isSelected || searchText.length < 2) {
+    if (searchText.length < 2) {
       setSuggestions([]);
       setIsSearching(false);
+      setSearchError("Enter at least 2 characters to search.");
       return;
     }
 
+    setIsSelected(false);
+    const requestId = ++searchRequestId.current;
     const cacheKey = searchText.toLowerCase();
     const cachedPlaces = suggestionCache.current.get(cacheKey);
     if (cachedPlaces) {
       setSuggestions(cachedPlaces);
       setSearchError("");
+      setHasSearched(true);
       setIsSearching(false);
       return;
     }
 
     setIsSearching(true);
+    setHasSearched(true);
     setSearchError("");
     try {
       const response = await api.get("/api/locations/search", {
         params: { q: searchText },
-        signal,
       });
-      if (signal.aborted) return;
+      if (requestId !== searchRequestId.current) return;
 
-      const places = response.data.features.map(({ properties }) => {
-        const parts = [
-          properties.name,
-          properties.city,
-          properties.state,
-          properties.country,
-        ].filter(Boolean);
-        const displayName = parts
-          .filter((part, index) => parts.indexOf(part) === index)
-          .join(", ");
-
-        return { display_name: displayName };
-      });
-      const results = places.filter((place) => place.display_name);
+      const results = response.data.locations.map((display_name) => ({ display_name }));
       if (suggestionCache.current.size >= 20) {
         const oldestQuery = suggestionCache.current.keys().next().value;
         suggestionCache.current.delete(oldestQuery);
@@ -127,30 +120,21 @@ export function Destination() {
       suggestionCache.current.set(cacheKey, results);
       setSuggestions(results);
     } catch (error) {
-      if (axios.isCancel(error)) return;
-      console.error("Location search error:", error);
-      setSuggestions([]);
-      setSearchError("Destination search is unavailable right now. Try again.");
+      if (requestId === searchRequestId.current) {
+        console.error("Location search error:", error);
+        setSuggestions([]);
+        setSearchError("Destination search is unavailable right now. Try again.");
+      }
     } finally {
-      if (!signal.aborted) setIsSearching(false);
+      if (requestId === searchRequestId.current) setIsSearching(false);
     }
-  }, [query, isSelected]);
-
-  useEffect(() => {
-    const controller = new AbortController();
-    const debounce = setTimeout(
-      () => fetchLocationSuggestions(controller.signal),
-      300
-    );
-    return () => {
-      clearTimeout(debounce);
-      controller.abort();
-    };
-  }, [fetchLocationSuggestions]);
+  }, [query]);
 
   const handleSelect = useCallback((place) => {
+    searchRequestId.current += 1;
     setQuery(place.display_name);
     setSuggestions([]);
+    setHasSearched(false);
     setIsSelected(true);
   }, []);
 
@@ -221,41 +205,54 @@ export function Destination() {
             <p className="trip-setup-eyebrow">FIRST, THE FUN PART</p>
             <h1 className="trip-setup-title">Where are you headed?</h1>
             <p className="trip-setup-subtitle">
-              Search for a city or place to start your next adventure.
+              Search for a city, region, or place to start your next adventure.
             </p>
 
             <label className="field-label" htmlFor="destination-search">
               Destination
             </label>
-            <div className="destination-search-box">
-              <svg
-                className="destination-search-icon"
-                viewBox="0 0 24 24"
-                aria-hidden="true"
-              >
-                <circle cx="10.8" cy="10.8" r="6.8" />
-                <path d="m16 16 4.5 4.5" />
-              </svg>
-              <input
-                id="destination-search"
-                type="text"
-                placeholder="Try Goa, India"
-                className="destination-search-input"
-                value={query}
-                autoComplete="off"
-                onChange={(event) => {
-                  const nextQuery = event.target.value;
-                  setQuery(nextQuery);
-                  setSuggestions([]);
-                  setSearchError("");
-                  setIsSearching(nextQuery.trim().length >= 2);
-                  setIsSelected(false);
-                }}
-              />
-              {isSearching && (
-                <span className="search-spinner" aria-label="Searching" />
-              )}
-            </div>
+            <form className="destination-search-form" onSubmit={handleSearch}>
+              <div className="destination-search-box">
+                <svg
+                  className="destination-search-icon"
+                  viewBox="0 0 24 24"
+                  aria-hidden="true"
+                >
+                  <circle cx="10.8" cy="10.8" r="6.8" />
+                  <path d="m16 16 4.5 4.5" />
+                </svg>
+                <input
+                  id="destination-search"
+                  type="text"
+                  placeholder="Try Goa, India"
+                  className="destination-search-input"
+                  value={query}
+                  autoComplete="off"
+                  onChange={(event) => {
+                    searchRequestId.current += 1;
+                    setQuery(event.target.value);
+                    setSuggestions([]);
+                    setSearchError("");
+                    setHasSearched(false);
+                    setIsSearching(false);
+                    setIsSelected(false);
+                  }}
+                />
+                {isSearching && (
+                  <span className="search-spinner" aria-label="Searching" />
+                )}
+              </div>
+              <div className="destination-search-actions">
+                <span>Press Enter or search to see matches.</span>
+                <button
+                  className="setup-button primary"
+                  type="submit"
+                  disabled={query.trim().length < 2 || isSearching}
+                >
+                  Search places
+                </button>
+              </div>
+            </form>
 
             {suggestions.length > 0 && !isSelected && (
               <ul className="destination-results" role="listbox" aria-label="Destinations">
@@ -279,11 +276,11 @@ export function Destination() {
 
             {searchError && <p className="search-message error-message" role="alert">{searchError}</p>}
             {!searchError &&
+              hasSearched &&
               !isSearching &&
-              query.trim().length >= 2 &&
               suggestions.length === 0 &&
               !isSelected && (
-                <p className="search-message">No matches yet. Try another spelling.</p>
+                <p className="search-message">No locations found. Try another spelling.</p>
               )}
 
             {isSelected && (
@@ -308,10 +305,10 @@ export function Destination() {
 
             <p className="location-attribution">
               Search by{" "}
-              <a href="https://open-meteo.com/" target="_blank" rel="noreferrer">Open-Meteo</a>
+              <a href="https://nominatim.openstreetmap.org/" target="_blank" rel="noreferrer">Nominatim</a>
               {" · "}
-              <a href="https://www.geonames.org/" target="_blank" rel="noreferrer">
-                GeoNames
+              <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">
+                OpenStreetMap contributors
               </a>
             </p>
 
