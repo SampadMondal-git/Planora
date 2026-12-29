@@ -13,6 +13,10 @@
   ],
   "rewrites": [
     {
+      "source": "/api/(.*)",
+      "destination": "https://planora-2g5v.onrender.com/api/$1"
+    },
+    {
       "source": "/sitemap.xml",
       "destination": "/sitemap.xml"
     },
