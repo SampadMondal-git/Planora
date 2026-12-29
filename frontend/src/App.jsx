@@ -49,6 +49,19 @@ export default function App() {
               />
             </Routes>
           </div>
+          <footer className="site-footer">
+            <span className="footer-copyright">
+              © {new Date().getFullYear()} Planora. All rights reserved.
+            </span>
+            <a
+              className="footer-credit"
+              href="https://sampad-mondal-portfolio.vercel.app/"
+              target="_blank"
+              rel="noopener noreferrer"
+            >
+              Developed by Sam
+            </a>
+          </footer>
         </AuthProvider>
       </Router>
 
