@@ -93,28 +93,30 @@ router.get(
     }
     if (cachedSearch) searchCache.delete(cacheKey);
 
-    let locations = null;
-    let photonError = null;
-    try {
-      locations = await fetchPhotonLocations(query);
-    } catch (error) {
-      photonError = error;
-      console.warn("Photon location search failed; trying Open-Meteo:", error);
+    const [photonResult, openMeteoResult] = await Promise.allSettled([
+      fetchPhotonLocations(query),
+      fetchOpenMeteoLocations(query),
+    ]);
+    if (photonResult.status === "rejected") {
+      console.warn("Photon location search failed:", photonResult.reason);
+    }
+    if (openMeteoResult.status === "rejected") {
+      console.error("Open-Meteo location search failed:", openMeteoResult.reason);
+    }
+    if (photonResult.status === "rejected" && openMeteoResult.status === "rejected") {
+      return res.status(502).json({ error: "Destination search is unavailable right now. Try again." });
     }
 
-    if (!locations?.length) {
-      try {
-        const fallbackLocations = await fetchOpenMeteoLocations(query);
-        if (locations === null || fallbackLocations.length > 0) {
-          locations = fallbackLocations;
-        }
-      } catch (error) {
-        console.error("Open-Meteo location fallback failed:", error);
-        if (photonError) {
-          return res.status(502).json({ error: "Destination search is unavailable right now. Try again." });
-        }
-      }
-    }
+    const seenLocations = new Set();
+    const locations = [
+      ...(photonResult.status === "fulfilled" ? photonResult.value : []),
+      ...(openMeteoResult.status === "fulfilled" ? openMeteoResult.value : []),
+    ].filter((location) => {
+      const key = location.toLowerCase();
+      if (seenLocations.has(key)) return false;
+      seenLocations.add(key);
+      return true;
+    });
 
     if (searchCache.size >= 100) {
       searchCache.delete(searchCache.keys().next().value);
